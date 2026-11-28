@@ -160,6 +160,11 @@ in
           "t2t/ticos/auto"
           "strata/${agentsCfg.strataModel}"
         ];
+        compaction.modelOverrides = {
+          "strata/${agentsCfg.strataModel}" = {
+            reserveTokens = 65536;
+          };
+        };
         packages = lib.mapAttrsToList (_: source: {
           source = "${source}";
           skills = [ ];
