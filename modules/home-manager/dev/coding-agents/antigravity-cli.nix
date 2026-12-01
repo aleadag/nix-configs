@@ -178,7 +178,7 @@ in
       };
       inherit (agentsCfg) skills;
       settings = {
-        model = "Gemini 3.8 Flash (High)";
+        model = "Gemini 4 Neon (High)";
         agentMode = "accept-edits";
         altScreenMode = "always";
         artifactReviewPolicy = "agent-decides";
