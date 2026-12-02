@@ -88,7 +88,6 @@ in
       };
 
       home.packages = with pkgs; [
-        ctx7
         defuddle
       ];
     })
