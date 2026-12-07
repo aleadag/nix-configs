@@ -149,8 +149,9 @@ in
         };
       };
       settings = {
-        defaultProvider = "t2t";
-        defaultModel = "ticos/auto";
+        defaultProvider = "strata";
+        defaultModel = agentsCfg.strataModel;
+        defaultThinkingLevel = "high";
         defaultTools = [ "+codemode" ];
         enableAnalytics = false;
         enableInstallTelemetry = false;
