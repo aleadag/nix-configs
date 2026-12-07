@@ -18,7 +18,7 @@ function invoke(args, traced = false) {
     { cwd: root, env, encoding: "utf8", timeout: 5000 });
 }
 function rejected(traced = false) {
-  const r = invoke(["router", "start", "synthetic task", "--dry-run"], traced);
+  const r = invoke(["stop", "check"], traced);
   assert.equal(r.status, 1);
   assert.equal(r.stdout, "");
   const diagnostic = "agent-steward: credential unavailable\n";
@@ -36,12 +36,12 @@ function rejected(traced = false) {
 }
 function credentialFree() {
   for (const args of [
-    ["router", "list"],
-    ["router", "list", "--json"],
-    ["router", "show", "synthetic-request-id"],
+    ["stop", "list"],
+    ["stop", "list", "--json"],
+    ["stop", "show", "synthetic-request-id"],
     ["--help"],
     ["-h"],
-    ["router", "--help"],
+    ["stop", "list", "--help"],
   ]) {
     const r = invoke(args, true);
     assert.equal(r.status, 37, r.stderr);
@@ -77,10 +77,10 @@ try {
   credentialFree(); // unreadable secret must not block history/help
   chmodSync(secret, 0o600);
   credentialFree(); // a readable key must not be loaded for history/help either
-  const task = "literal '\" ; $(touch task-executed)\nsecond line";
+  const configPath = "literal '\" ; $(touch config-path-executed)\nsecond line.json";
   for (const args of [
-    ["router", "start", task, "--dry-run", "--json"],
-    ["router", "start", "--dry-run", "--json", "--", "--config not-an-override\n--help"],
+    ["--config", configPath, "stop", "check"],
+    ["stop", "check", "--config", configPath],
     ["stop", "check"]
   ]) {
     writeFileSync(secret, key + "\n", { mode: 0o600 });
@@ -94,7 +94,7 @@ try {
       provider: env.OPENAI_API_KEY
     });
   }
-  for (const marker of ["secret-executed", "task-executed", "secret-path-executed", "config-path-executed"])
+  for (const marker of ["secret-executed", "secret-path-executed", "config-path-executed"])
     assert.equal(existsSync(join(root, marker)), false);
 } finally {
   if (existsSync(secret)) chmodSync(secret, 0o600);
@@ -119,7 +119,7 @@ try {
   writeFileSync(templatedSecret, key + "\n", { mode: 0o600, flag: "wx" });
   created = true;
   const templateEnv = { ...env, XDG_RUNTIME_DIR: xdg, TEST_CAPTURE: templatedCapture };
-  const r = spawnSync(f.templatedWrapper, ["router", "start", "synthetic task", "--dry-run"], {
+  const r = spawnSync(f.templatedWrapper, ["stop", "check"], {
     cwd: scratch, env: templateEnv, encoding: "utf8", timeout: 5000,
   });
   assert.equal(r.status, 37, r.stderr);
@@ -128,7 +128,7 @@ try {
   if (process.platform !== "darwin") {
     for (const value of ["", "relative-runtime"]) {
       rmSync(templatedCapture, { force: true });
-      const bad = spawnSync(f.templatedWrapper, ["router", "start", "synthetic task", "--dry-run"], {
+      const bad = spawnSync(f.templatedWrapper, ["stop", "check"], {
         cwd: scratch, env: { ...templateEnv, XDG_RUNTIME_DIR: value }, encoding: "utf8", timeout: 5000,
       });
       assert.equal(bad.status, 1);

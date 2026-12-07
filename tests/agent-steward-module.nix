@@ -2,6 +2,7 @@
 let
   inherit (pkgs) lib;
   system = pkgs.stdenv.hostPlatform.system;
+  stewardPackages = flake.inputs.agent-steward.packages.${system};
   inventory = import ../modules/home-manager/dev/coding-agents/agent-steward/config.nix;
   jsonFormat = pkgs.formats.json { };
   fakeAdapter = pkgs.writeShellScriptBin "agent-steward-herdr-adapter" ''
@@ -25,7 +26,7 @@ let
   testFlake = flake // {
     inputs = flake.inputs // {
       agent-steward = flake.inputs.agent-steward // {
-        packages.${system} = flake.inputs.agent-steward.packages.${system} // {
+        packages.${system} = {
           default = fakePackage;
         };
       };
@@ -71,7 +72,24 @@ let
   agyOnlyWithWaybar = home {
     extra = {
       programs.waybar.enable = pkgs.stdenv.hostPlatform.isLinux;
-      home-manager.dev.coding-agents.agent-steward.settings.tools = [ "agy" ];
+      home-manager.dev.coding-agents.agent-steward.settings.quota_buckets = [
+        { bucket = "antigravity"; }
+      ];
+    };
+  };
+  nativeCodexWithWaybar = home {
+    extra = {
+      programs.waybar.enable = pkgs.stdenv.hostPlatform.isLinux;
+      home-manager.dev.coding-agents.agent-steward.settings.quota_buckets = [
+        {
+          bucket = "codex";
+          auth_source = "codex";
+        }
+        {
+          bucket = "codex";
+          auth_source = "pi";
+        }
+      ];
     };
   };
   disabledWithWaybar = home {
@@ -86,34 +104,19 @@ let
       agent-steward.enable = false;
     };
   };
-  override = inventory // {
-    thresholds = inventory.thresholds // {
-      risky = 0.7;
-    };
-    candidates = map (
-      c:
-      if c.id == "gemini-flash-agy" then
-        c
-        // {
-          capabilities = c.capabilities + "; declarative override";
-        }
-      else
-        c
-    ) inventory.candidates;
-  };
   changed = home {
     extra.home-manager.dev.coding-agents.agent-steward.settings = {
       thresholds.risky = 0.7;
-      inherit (override) candidates;
+      quota_buckets = [ { bucket = "xai"; } ];
     };
   };
   partial = home {
     extra.home-manager.dev.coding-agents.agent-steward.settings.thresholds.risky = 0.8;
   };
-  lists = home {
-    extra.home-manager.dev.coding-agents.agent-steward.settings = {
-      tools = [ "agy" ];
-      candidates = lib.filter (c: c.tool == "agy") inventory.candidates;
+  xaiWithWaybar = home {
+    extra = {
+      programs.waybar.enable = pkgs.stdenv.hostPlatform.isLinux;
+      home-manager.dev.coding-agents.agent-steward.settings.quota_buckets = [ { bucket = "xai"; } ];
     };
   };
   poisonFlake = testFlake // {
@@ -152,7 +155,6 @@ let
   defaultJson = enabled.xdg.configFile."agent-steward/config.json".source;
   overrideJson = changed.xdg.configFile."agent-steward/config.json".source;
   partialJson = partial.xdg.configFile."agent-steward/config.json".source;
-  listsJson = lists.xdg.configFile."agent-steward/config.json".source;
   absent =
     c:
     wrappers c == [ ]
@@ -186,13 +188,11 @@ assert enabled.home-manager.dev.coding-agents.agent-steward.enable;
 assert enabled.home-manager.dev.coding-agents.agent-steward.settings == inventory;
 assert lib.length (wrappers enabled) == 1;
 assert enabled.home.shellAliases.stw == "agent-steward";
-assert lib.any (p: lib.getName p == "steward-spawn") enabled.home.packages;
+assert !(lib.any (p: lib.getName p == "steward-spawn") enabled.home.packages);
 assert enabled.home-manager.dev.coding-agents.herdr.plugins == [ ];
 assert disabledWithHerdr.home-manager.dev.coding-agents.herdr.plugins == [ ];
-assert lib.length withHerdr.home-manager.dev.coding-agents.herdr.plugins == 2;
-assert
-  toString (lib.head withHerdr.home-manager.dev.coding-agents.herdr.plugins)
-  == "${fakePackage}/share/agent-steward/herdr-plugins/agent-steward-launcher";
+assert lib.length withHerdr.home-manager.dev.coding-agents.herdr.plugins == 1;
+assert lib.length withPackagedHerdr.home-manager.dev.coding-agents.herdr.plugins == 1;
 assert enabled.xdg.configFile."agent-steward/config.json".source != null;
 assert
   enabled.home-manager.dev.coding-agents.skills.agent-steward
@@ -232,12 +232,12 @@ pkgs.runCommand "agent-steward-module-check"
                 if pkgs.stdenv.hostPlatform.isLinux then
                   withWaybar.programs.waybar.settings.top."custom/agent-steward-${toString index}".exec
                 else
-                  "${pkgs.python3}/bin/python3 ${../modules/home-manager/dev/coding-agents/agent-steward/waybar.py} ${defaultJson} ${pool.bucket} ${pool.pool}"
+                  "${pkgs.python3}/bin/python3 ${../modules/home-manager/dev/coding-agents/agent-steward/waybar.py} ${pool.bucket} ${pool.pool} ${lib.escapeShellArg pool.label}"
               )
             )
             [
               {
-                label = "Codex";
+                label = "Codex (Pi)";
                 bucket = "pi_codex";
                 pool = "primary";
               }
@@ -249,7 +249,16 @@ pkgs.runCommand "agent-steward-module-check"
             ]
         )
         // {
-          xAI = "${pkgs.python3}/bin/python3 ${../modules/home-manager/dev/coding-agents/agent-steward/waybar.py} ${defaultJson} pi_xai primary";
+          "Codex (native)" =
+            if pkgs.stdenv.hostPlatform.isLinux then
+              nativeCodexWithWaybar.programs.waybar.settings.top."custom/agent-steward-0".exec
+            else
+              "${pkgs.python3}/bin/python3 ${../modules/home-manager/dev/coding-agents/agent-steward/waybar.py} codex primary 'Codex (native)'";
+          xAI =
+            if pkgs.stdenv.hostPlatform.isLinux then
+              xaiWithWaybar.programs.waybar.settings.top."custom/agent-steward-0".exec
+            else
+              "${pkgs.python3}/bin/python3 ${../modules/home-manager/dev/coding-agents/agent-steward/waybar.py} pi_xai primary xAI";
         }
       )
     );
@@ -257,13 +266,13 @@ pkgs.runCommand "agent-steward-module-check"
       builtins.toJSON {
         inherit system;
         upstreamRecover = flake.inputs.agent-steward + "/herdr-plugins/agent-steward-recover";
-        argvPlugin = toString (lib.head withPackagedHerdr.home-manager.dev.coding-agents.herdr.plugins);
-        packagedLauncher = "${
-          flake.inputs.agent-steward.packages.${system}.default
-        }/share/agent-steward/herdr-plugins/agent-steward-launcher";
-        shell = pkgs.runtimeShell;
         packagedRecover = "${fakePackage}/share/agent-steward/herdr-plugins/agent-steward-recover";
-        stopPlugin = toString (lib.elemAt withHerdr.home-manager.dev.coding-agents.herdr.plugins 1);
+        stopPlugin = toString (lib.head withHerdr.home-manager.dev.coding-agents.herdr.plugins);
+        realStopPlugin = toString (lib.head withPackagedHerdr.home-manager.dev.coding-agents.herdr.plugins);
+        realPackagedRecover = "${stewardPackages.default}/share/agent-steward/herdr-plugins/agent-steward-recover";
+        packagedContracts = "${stewardPackages.default}/lib/agent-steward/dist/src/contracts.js";
+        packagedConfig = toString withPackagedHerdr.xdg.configFile."agent-steward/config.json".source;
+        legacySchema = stewardPackages ? steward-spawn;
         approvalEnabledJson = toString (approvalJson approvalEnabled);
         approvalDisabledJson = toString (approvalJson approvalDisabled);
         approvalMissingJson = toString (approvalJson approvalMissing);
@@ -273,7 +282,6 @@ pkgs.runCommand "agent-steward-module-check"
         defaultJson = toString defaultJson;
         overrideJson = toString overrideJson;
         partialJson = toString partialJson;
-        listsJson = toString listsJson;
         defaultWrapper = "${lib.head (wrappers enabled)}/bin/agent-steward";
         overrideWrapper = "${lib.head (wrappers changed)}/bin/agent-steward";
         piModule = builtins.readFile ../modules/home-manager/dev/coding-agents/pi/default.nix;

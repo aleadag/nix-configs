@@ -235,7 +235,6 @@
               pkgs = import nixpkgs { inherit system; };
             in
             {
-              checks.steward-spawn = inputs.agent-steward.checks.${system}.steward-spawn;
               checks.agent-steward-wrapper = import ./tests/agent-steward-wrapper.nix { inherit pkgs; };
               checks.agent-steward-agy = import ./tests/agent-steward-agy.nix {
                 flake = self;
@@ -246,29 +245,6 @@
                 inherit pkgs;
               };
               checks.agent-steward-policy = import ./tests/agent-steward-policy.nix {
-                flake = self;
-                inherit pkgs;
-              };
-            }
-          )
-        )
-        (libEx.eachSystem
-          [
-            "x86_64-linux"
-            "aarch64-linux"
-            "aarch64-darwin"
-          ]
-          (
-            system:
-            let
-              pkgs = import nixpkgs {
-                inherit system;
-                config = self.outputs.lib.internal.configs.nixpkgs;
-                overlays = [ self.overlays.default ];
-              };
-            in
-            {
-              checks.agent-steward-native-startup = import ./tests/agent-steward-native-startup.nix {
                 flake = self;
                 inherit pkgs;
               };

@@ -19,6 +19,7 @@ let
     "pi-herdr-subagents"
     "steward-argv"
     "agent-steward-router"
+    "agent-steward-launcher"
     "agent-steward"
     "agent-steward-approval"
     "agent-steward-stop"

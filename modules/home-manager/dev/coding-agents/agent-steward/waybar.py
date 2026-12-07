@@ -64,26 +64,7 @@ def relative_reset(reset, now):
     return f"in {duration}" if seconds >= 0 else f"{duration} ago"
 
 
-def display(config, state, now, bucket, pool):
-    labels = {
-        "codex": "Codex",
-        "pi_codex": "Codex",
-        "pi_xai": "xAI",
-        "antigravity": "Antigravity",
-    }
-    pools = dict.fromkeys(
-        (candidate["quota_bucket"], candidate["quota_pool"])
-        for candidate in config["candidates"]
-        if candidate["tool"] in config["tools"]
-        and candidate.get("billing", "subscription") == "subscription"
-    )
-    label = "Gemini" if bucket == "antigravity" and pool == "gemini" else labels[bucket]
-    if bucket == "codex" and ("pi_codex", pool) in pools:
-        label = "Native Codex"
-    if sum(other == bucket for other, _ in pools) > 1 or (
-        bucket == "antigravity" and pool != "gemini"
-    ):
-        label += "/" + pool
+def display(state, now, bucket, pool, label):
     details, percentages = [], []
     over_budget = False
     try:
@@ -145,6 +126,5 @@ def display(config, state, now, bucket, pool):
 
 
 if __name__ == "__main__":
-    config = json.loads(Path(sys.argv[1]).read_text())
     state = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state")
-    print(json.dumps(display(config, state, datetime.now(UTC), *sys.argv[2:4])))
+    print(json.dumps(display(state, datetime.now(UTC), *sys.argv[1:])))
