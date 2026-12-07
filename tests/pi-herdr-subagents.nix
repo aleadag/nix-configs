@@ -116,8 +116,11 @@ assert lib.assertMsg (
   !(enabled.home.sessionVariables ? TYPESAFE_API_KEY)
 ) "Instruction routing must not globally export the TypeSafe key";
 assert lib.assertMsg (
-  enabled.programs.pi-coding-agent.settings.defaultModel == "ticos/auto"
-) "The coordinator must use the local Ticos router";
+  enabled.programs.pi-coding-agent.settings.defaultProvider == "strata"
+  &&
+    enabled.programs.pi-coding-agent.settings.defaultModel
+    == enabled.home-manager.dev.coding-agents.strataModel
+) "The coordinator must use the local Strata model server";
 pkgs.runCommand "pi-herdr-subagents-check"
   {
     nativeBuildInputs = [ pkgs.nodejs ];
