@@ -64,7 +64,7 @@ def relative_reset(reset, now):
     return f"in {duration}" if seconds >= 0 else f"{duration} ago"
 
 
-def display(state, now, bucket, pool, label):
+def display(state, now, bucket, pool, label, auth):
     details, percentages = [], []
     over_budget = False
     try:
@@ -119,6 +119,7 @@ def display(state, now, bucket, pool, label):
         "text": html.escape(f"{label} {remaining}"),
         "tooltip": (
             f"<b>{html.escape(label)} · {remaining}</b>\n"
+            f"  <small>auth: {html.escape(auth)} login</small>\n"
             + "\n\n".join(details or ["  <small>No applicable limits</small>"])
         ),
         "class": pool_state,

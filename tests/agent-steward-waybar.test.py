@@ -57,9 +57,9 @@ class QuotaDisplayTest(unittest.TestCase):
             )
         )
 
-    def display(self, label="Codex (Pi)", **env):
+    def display(self, bucket="pi_codex", **env):
         result = subprocess.run(
-            shlex.split(COMMANDS[label]),
+            shlex.split(COMMANDS[bucket]),
             env={**os.environ, "XDG_STATE_HOME": str(self.state), **env},
             capture_output=True,
             text=True,
@@ -85,8 +85,12 @@ class QuotaDisplayTest(unittest.TestCase):
         self.assertNotIn(" · ", output["plain_text"])
 
     def test_missing_snapshots_are_unknown(self):
-        for label in ("Codex (Pi)", "xAI", "Gemini"):
-            output = self.display(label)
+        for bucket, label in [
+            ("pi_codex", "Codex"),
+            ("pi_xai", "xAI"),
+            ("antigravity", "Gemini"),
+        ]:
+            output = self.display(bucket)
             self.assertEqual(output["plain_text"], label + " ?")
             self.assert_pool_color(output, label, "unknown")
 
@@ -101,13 +105,15 @@ class QuotaDisplayTest(unittest.TestCase):
             ],
         )
         output = self.display()
-        self.assertEqual(output["plain_text"], "Codex (Pi) 42%")
-        self.assertEqual(self.display("xAI")["plain_text"], "xAI 90%")
-        self.assertEqual(self.display("Gemini")["plain_text"], "Gemini 80%")
+        self.assertEqual(output["plain_text"], "Codex 42%")
+        self.assertEqual(self.display("pi_xai")["plain_text"], "xAI 90%")
+        self.assertEqual(self.display("antigravity")["plain_text"], "Gemini 80%")
         self.assertNotIn("xAI", output["tooltip"])
         self.assertNotIn("Gemini", output["tooltip"])
-        self.assertNotIn("weekly", self.display("xAI")["tooltip"])
+        self.assertNotIn("weekly", self.display("pi_xai")["tooltip"])
         self.assertIn("weekly: 42%", output["tooltip"])
+        self.assertIn("auth: pi login", output["tooltip"])
+        self.assertIn("auth: agy login", self.display("antigravity")["tooltip"])
         self.assertIn("reset", output["tooltip"])
         self.assertIn("10m ago", output["tooltip"])
         self.assertNotIn("third_party", output["tooltip"])
@@ -121,10 +127,10 @@ class QuotaDisplayTest(unittest.TestCase):
             with self.subTest(percent=percent):
                 self.write("pi_codex", [self.window(percent)])
                 output = self.display()
-                self.assertIn(f"<b>Codex (Pi) · {percent}%</b>", output["tooltip"])
+                self.assertIn(f"<b>Codex · {percent}%</b>", output["tooltip"])
                 self.assertIn(f"<tt>{meter}</tt>", output["tooltip"])
                 self.assertIn("<small>reset ", output["tooltip"])
-                self.assertEqual(output["plain_text"], f"Codex (Pi) {percent}%")
+                self.assertEqual(output["plain_text"], f"Codex {percent}%")
 
     def test_colors_follow_weekly_pacing_not_remaining_percentage(self):
         self.write("pi_xai", [self.window(80)])
@@ -155,16 +161,16 @@ class QuotaDisplayTest(unittest.TestCase):
                     ],
                 )
                 output = self.display()
-                self.assert_pool_color(output, "Codex (Pi)", expected)
-                self.assert_pool_color(self.display("xAI"), "xAI", "healthy")
-                self.assert_pool_color(self.display("Gemini"), "Gemini", "healthy")
+                self.assert_pool_color(output, "Codex", expected)
+                self.assert_pool_color(self.display("pi_xai"), "xAI", "healthy")
+                self.assert_pool_color(self.display("antigravity"), "Gemini", "healthy")
         (self.quota / "antigravity.json").unlink()
-        self.assert_pool_color(self.display(), "Codex (Pi)", "critical")
-        self.assert_pool_color(self.display("xAI"), "xAI", "healthy")
-        self.assert_pool_color(self.display("Gemini"), "Gemini", "unknown")
+        self.assert_pool_color(self.display(), "Codex", "critical")
+        self.assert_pool_color(self.display("pi_xai"), "xAI", "healthy")
+        self.assert_pool_color(self.display("antigravity"), "Gemini", "unknown")
         self.write("pi_codex", [self.window(5)])
-        self.assert_pool_color(self.display(), "Codex (Pi)", "healthy")
-        self.assert_pool_color(self.display("Gemini"), "Gemini", "unknown")
+        self.assert_pool_color(self.display(), "Codex", "healthy")
+        self.assert_pool_color(self.display("antigravity"), "Gemini", "unknown")
 
     def test_xai_can_alert_while_codex_is_normal_and_gemini_is_unknown(self):
         self.write("pi_codex", [self.window(5)])
@@ -178,9 +184,9 @@ class QuotaDisplayTest(unittest.TestCase):
                 )
             ],
         )
-        self.assert_pool_color(self.display(), "Codex (Pi)", "healthy")
-        self.assert_pool_color(self.display("xAI"), "xAI", "critical")
-        self.assert_pool_color(self.display("Gemini"), "Gemini", "unknown")
+        self.assert_pool_color(self.display(), "Codex", "healthy")
+        self.assert_pool_color(self.display("pi_xai"), "xAI", "critical")
+        self.assert_pool_color(self.display("antigravity"), "Gemini", "unknown")
 
     def test_over_budget_weekly_limit_is_not_hidden_by_a_short_window(self):
         self.write(
@@ -196,8 +202,8 @@ class QuotaDisplayTest(unittest.TestCase):
             ],
         )
         output = self.display()
-        self.assertIn("Codex (Pi) 5%", output["text"])
-        self.assert_pool_color(output, "Codex (Pi)", "critical")
+        self.assertIn("Codex 5%", output["text"])
+        self.assert_pool_color(output, "Codex", "critical")
 
     def test_inapplicable_or_untrusted_windows_do_not_trigger_pacing_alerts(self):
         over_budget = self.window(
@@ -213,14 +219,14 @@ class QuotaDisplayTest(unittest.TestCase):
         ]:
             with self.subTest(mutation=mutation):
                 self.write("pi_codex", [{**over_budget, **mutation}])
-                self.assert_pool_color(self.display(), "Codex (Pi)", "unknown")
+                self.assert_pool_color(self.display(), "Codex", "unknown")
         self.write("pi_codex", [over_budget, self.window(101)])
-        self.assert_pool_color(self.display(), "Codex (Pi)", "unknown")
+        self.assert_pool_color(self.display(), "Codex", "unknown")
         self.write(
             "pi_codex",
             [over_budget, self.window(5, valid_until=self.now.isoformat())],
         )
-        self.assert_pool_color(self.display(), "Codex (Pi)", "unknown")
+        self.assert_pool_color(self.display(), "Codex", "unknown")
 
     def test_applicable_pool_weekly_limit_can_trigger_pacing_alert(self):
         self.write(
@@ -234,18 +240,18 @@ class QuotaDisplayTest(unittest.TestCase):
                 )
             ],
         )
-        self.assert_pool_color(self.display("Gemini"), "Gemini", "critical")
-        self.assert_pool_color(self.display(), "Codex (Pi)", "unknown")
-        self.assert_pool_color(self.display("xAI"), "xAI", "unknown")
+        self.assert_pool_color(self.display("antigravity"), "Gemini", "critical")
+        self.assert_pool_color(self.display(), "Codex", "unknown")
+        self.assert_pool_color(self.display("pi_xai"), "xAI", "unknown")
 
     def test_stale_tooltip_does_not_render_a_quota_meter(self):
         self.write("pi_codex", [self.window(65, valid_until=self.now.isoformat())])
         output = self.display()
-        self.assertIn("<b>Codex (Pi) · ?</b>", output["tooltip"])
+        self.assertIn("<b>Codex · ?</b>", output["tooltip"])
         self.assertIn("? (stale)", output["tooltip"])
         self.assertNotIn("▰", output["tooltip"])
         self.assertNotIn("▱", output["tooltip"])
-        self.assert_pool_color(output, "Codex (Pi)", "unknown")
+        self.assert_pool_color(output, "Codex", "unknown")
 
     def test_reset_tooltip_uses_relative_time(self):
         cases = [
@@ -264,7 +270,7 @@ class QuotaDisplayTest(unittest.TestCase):
                 self.assertIn(expected + "; observed 10m ago", output["tooltip"])
                 self.assertNotIn(reset.isoformat(), output["tooltip"])
                 self.assertIn(
-                    "Codex (Pi) ?" if delta.total_seconds() < 0 else "Codex (Pi) 65%",
+                    "Codex ?" if delta.total_seconds() < 0 else "Codex 65%",
                     output["text"],
                 )
 
@@ -282,24 +288,24 @@ class QuotaDisplayTest(unittest.TestCase):
         for mutation in mutations:
             with self.subTest(mutation=mutation):
                 self.write("pi_codex", [self.window(80, **mutation)])
-                self.assertIn("Codex (Pi) ?", self.display()["text"])
+                self.assertIn("Codex ?", self.display()["text"])
         for mutation in [
             {"source": "codex"},
             {"identity_fingerprint": ""},
             {"schema_version": 2},
         ]:
             self.write("pi_codex", [self.window(80)], **mutation)
-            self.assertIn("Codex (Pi) ?", self.display()["text"])
+            self.assertIn("Codex ?", self.display()["text"])
         for raw in ["not json", "[]", '{"windows":null}']:
             (self.quota / "pi_codex.json").write_text(raw)
-            self.assertIn("Codex (Pi) ?", self.display()["text"])
+            self.assertIn("Codex ?", self.display()["text"])
 
     def test_one_stale_limit_makes_pool_unknown(self):
         self.write(
             "pi_codex",
             [self.window(65), self.window(42, valid_until=self.now.isoformat())],
         )
-        self.assertIn("Codex (Pi) ?", self.display()["text"])
+        self.assertIn("Codex ?", self.display()["text"])
 
     def test_tooltip_escapes_markup(self):
         self.write("pi_codex", [self.window(65, id="<b>&")])
@@ -310,14 +316,12 @@ class QuotaDisplayTest(unittest.TestCase):
 
     def test_codex_logins_use_separate_snapshots(self):
         self.write("pi_codex", [self.window(65)])
-        self.assertEqual(
-            self.display("Codex (native)")["plain_text"], "Codex (native) ?"
-        )
+        self.assertEqual(self.display("codex")["plain_text"], "Codex ?")
         self.write("codex", [self.window(80)])
-        self.assertEqual(self.display()["plain_text"], "Codex (Pi) 65%")
-        self.assertEqual(
-            self.display("Codex (native)")["plain_text"], "Codex (native) 80%"
-        )
+        self.assertEqual(self.display()["plain_text"], "Codex 65%")
+        self.assertEqual(self.display("codex")["plain_text"], "Codex 80%")
+        self.assertIn("auth: pi login", self.display()["tooltip"])
+        self.assertIn("auth: codex login", self.display("codex")["tooltip"])
 
     def test_empty_xdg_state_uses_home(self):
         home = self.state / "home"
@@ -326,7 +330,7 @@ class QuotaDisplayTest(unittest.TestCase):
         self.write("pi_xai", [self.window(75)])
         (self.quota / "pi_xai.json").rename(quota / "pi_xai.json")
         self.assertIn(
-            "xAI 75%", self.display("xAI", HOME=str(home), XDG_STATE_HOME="")["text"]
+            "xAI 75%", self.display("pi_xai", HOME=str(home), XDG_STATE_HOME="")["text"]
         )
 
 

@@ -2,7 +2,7 @@
   quota_buckets = [
     {
       bucket = "codex";
-      auth_source = "pi";
+      auth_source = "codex";
     }
     { bucket = "antigravity"; }
   ];

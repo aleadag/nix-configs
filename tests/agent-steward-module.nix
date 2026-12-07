@@ -228,37 +228,39 @@ pkgs.runCommand "agent-steward-module-check"
           lib.imap0
             (
               index: pool:
-              lib.nameValuePair pool.label (
+              lib.nameValuePair pool.bucket (
                 if pkgs.stdenv.hostPlatform.isLinux then
                   withWaybar.programs.waybar.settings.top."custom/agent-steward-${toString index}".exec
                 else
-                  "${pkgs.python3}/bin/python3 ${../modules/home-manager/dev/coding-agents/agent-steward/waybar.py} ${pool.bucket} ${pool.pool} ${lib.escapeShellArg pool.label}"
+                  "${pkgs.python3}/bin/python3 ${../modules/home-manager/dev/coding-agents/agent-steward/waybar.py} ${pool.bucket} ${pool.pool} ${lib.escapeShellArg pool.label} ${pool.tool}"
               )
             )
             [
               {
-                label = "Codex (Pi)";
-                bucket = "pi_codex";
+                label = "Codex";
+                bucket = "codex";
                 pool = "primary";
+                tool = "codex";
               }
               {
                 label = "Gemini";
                 bucket = "antigravity";
                 pool = "gemini";
+                tool = "agy";
               }
             ]
         )
         // {
-          "Codex (native)" =
+          pi_codex =
             if pkgs.stdenv.hostPlatform.isLinux then
-              nativeCodexWithWaybar.programs.waybar.settings.top."custom/agent-steward-0".exec
+              nativeCodexWithWaybar.programs.waybar.settings.top."custom/agent-steward-1".exec
             else
-              "${pkgs.python3}/bin/python3 ${../modules/home-manager/dev/coding-agents/agent-steward/waybar.py} codex primary 'Codex (native)'";
-          xAI =
+              "${pkgs.python3}/bin/python3 ${../modules/home-manager/dev/coding-agents/agent-steward/waybar.py} pi_codex primary 'Codex' pi";
+          pi_xai =
             if pkgs.stdenv.hostPlatform.isLinux then
               xaiWithWaybar.programs.waybar.settings.top."custom/agent-steward-0".exec
             else
-              "${pkgs.python3}/bin/python3 ${../modules/home-manager/dev/coding-agents/agent-steward/waybar.py} pi_xai primary xAI";
+              "${pkgs.python3}/bin/python3 ${../modules/home-manager/dev/coding-agents/agent-steward/waybar.py} pi_xai primary xAI pi";
         }
       )
     );

@@ -49,7 +49,7 @@ const packagedConfig = JSON.parse(read(f.packagedConfig));
 const { ConfigSchema } = await import(pathToFileURL(f.packagedContracts).href);
 assert.doesNotThrow(() => ConfigSchema.parse(packagedConfig));
 assert.deepEqual(original.quota_buckets, [
-  { bucket: "codex", auth_source: "pi" },
+  { bucket: "codex", auth_source: "codex" },
   { bucket: "antigravity" },
 ]);
 assert.equal(Object.hasOwn(original, "tools"), false);
@@ -58,10 +58,10 @@ if (f.legacySchema) {
   const { tools, candidates, ...settings } = packagedConfig;
   const { quota_buckets: _buckets, ...expected } = original;
   assert.deepEqual(settings, expected);
-  assert.deepEqual(tools, ["pi", "agy"]);
-  assert.deepEqual(candidates.map(candidate => candidate.quota_bucket), ["pi_codex", "antigravity"]);
+  assert.deepEqual(tools, ["codex", "agy"]);
+  assert.deepEqual(candidates.map(candidate => candidate.quota_bucket), ["codex", "antigravity"]);
   assert.deepEqual(candidates.map(candidate => candidate.quota_pool), ["primary", "gemini"]);
-  assert.deepEqual(candidates.map(candidate => candidate.model), ["quota-only-pi_codex", "quota-only-antigravity"]);
+  assert.deepEqual(candidates.map(candidate => candidate.model), ["quota-only-codex", "quota-only-antigravity"]);
 } else {
   assert.deepEqual(packagedConfig, original);
 }
