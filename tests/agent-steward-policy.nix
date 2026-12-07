@@ -20,7 +20,6 @@ pkgs.runCommand "agent-steward-policy-check"
         expectedBunVersion = pkgs.bun.version;
         coordinator =
           if skills ? agent-to-agent then builtins.readFile (skills.agent-to-agent + "/SKILL.md") else "";
-        spawn = builtins.readFile (flake.inputs.agent-steward + "/src/herdr-spawn.ts");
         policyNix = builtins.readFile ./agent-steward-policy.nix;
         subagents = builtins.readFile ../modules/home-manager/dev/coding-agents/pi/skills/subagents/SKILL.md;
         piModule = builtins.readFile ../modules/home-manager/dev/coding-agents/pi/default.nix;

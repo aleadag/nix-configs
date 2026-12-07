@@ -3,37 +3,11 @@ import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 const f = JSON.parse(readFileSync(process.argv[2], "utf8"));
-assert.equal(f.argvPlugin, f.packagedLauncher);
-assert.ok(statSync(`${f.argvPlugin}/dispatch.sh`).isFile());
-assert.ok(statSync(`${f.argvPlugin}/agent-steward-launcher-log`).isFile());
-const diagnostic = {
-  request_id: "module-logging-test",
-  reason_code: "invalid_response",
-  diagnostics: { stage: "response", http_status: 200, duration_ms: 438 },
-};
-for (const payload of [diagnostic, { ...diagnostic, message: "private-task" }]) {
-  const result = spawnSync(f.shell, [`${f.argvPlugin}/log-failure.sh`], {
-    env: {
-      PATH: "",
-      HERDR_PLUGIN_ROOT: f.argvPlugin,
-      HERDR_PLUGIN_CONTEXT_JSON: JSON.stringify({ selected_text: JSON.stringify(payload) }),
-    },
-    encoding: "utf8",
-    timeout: 5000,
-  });
-  if (payload === diagnostic) {
-    assert.equal(result.status, 0, result.stderr);
-    assert.deepEqual(JSON.parse(result.stdout), diagnostic);
-    assert.equal(result.stderr, "");
-  } else {
-    assert.equal(result.status, 1);
-    assert.equal(result.stdout, "");
-    assert.equal(result.stderr, "agent-steward-launcher: invalid_failure_diagnostic\n");
-  }
-}
-assert.equal(statSync(`${f.argvPlugin}/herdr-plugin.toml`).mode & 0o111, 0);
 assert.ok(statSync(`${f.stopPlugin}/run.sh`).isFile());
+assert.ok(statSync(`${f.realPackagedRecover}/run.sh`).isFile());
+assert.ok(readFileSync(`${f.realStopPlugin}/run.sh`, "utf8").includes(`${f.realPackagedRecover}/run.sh`));
 assert.equal(statSync(`${f.stopPlugin}/herdr-plugin.toml`).mode & 0o111, 0);
 assert.match(readFileSync(`${f.stopPlugin}/herdr-plugin.toml`, "utf8"), /min_herdr_version/);
 assert.ok(readFileSync(`${f.stopPlugin}/run.sh`, "utf8").includes(`${f.packagedRecover}/run.sh`));
@@ -71,24 +45,34 @@ assert.equal(Object.hasOwn(original, "auto_approve"), false);
 assert.deepEqual(JSON.parse(read(f.approvalEnabledCliJson)), original);
 assert.deepEqual(JSON.parse(read(f.passthroughJson)), { ...original, auto_approve: true });
 assert.deepEqual(JSON.parse(read(f.passthroughApprovalJson)), { auto_approve: false });
-const changed = JSON.parse(read(f.overrideJson));
-assert.equal(original.candidates.find(c => c.tool === "agy").quota_pool, "gemini");
-assert.deepEqual(original.tools, ["pi", "agy"]);
-assert.equal(Object.hasOwn(original, "accounts"), false);
-assert.deepEqual(original.candidates.map(c => c.id), [
-  "sol-pi", "astra-pi", "luna-pi", "gemini-flash-agy", "gemini-argon-agy", "deepseek-v4-flash-pi"
+const packagedConfig = JSON.parse(read(f.packagedConfig));
+const { ConfigSchema } = await import(pathToFileURL(f.packagedContracts).href);
+assert.doesNotThrow(() => ConfigSchema.parse(packagedConfig));
+assert.deepEqual(original.quota_buckets, [
+  { bucket: "codex", auth_source: "pi" },
+  { bucket: "antigravity" },
 ]);
+assert.equal(Object.hasOwn(original, "tools"), false);
+assert.equal(Object.hasOwn(original, "candidates"), false);
+if (f.legacySchema) {
+  const { tools, candidates, ...settings } = packagedConfig;
+  const { quota_buckets: _buckets, ...expected } = original;
+  assert.deepEqual(settings, expected);
+  assert.deepEqual(tools, ["pi", "agy"]);
+  assert.deepEqual(candidates.map(candidate => candidate.quota_bucket), ["pi_codex", "antigravity"]);
+  assert.deepEqual(candidates.map(candidate => candidate.quota_pool), ["primary", "gemini"]);
+  assert.deepEqual(candidates.map(candidate => candidate.model), ["quota-only-pi_codex", "quota-only-antigravity"]);
+} else {
+  assert.deepEqual(packagedConfig, original);
+}
+const changed = JSON.parse(read(f.overrideJson));
 const expected = structuredClone(original);
 expected.thresholds.risky = 0.7;
-expected.candidates.find(c => c.id === "gemini-flash-agy").capabilities += "; declarative override";
+expected.quota_buckets = [{ bucket: "xai" }];
 assert.deepEqual(changed, expected);
 const expectedPartial = structuredClone(original);
 expectedPartial.thresholds.risky = 0.8;
 assert.deepEqual(JSON.parse(read(f.partialJson)), expectedPartial);
-const expectedLists = structuredClone(original);
-expectedLists.tools = ["agy"];
-expectedLists.candidates = original.candidates.filter(c => c.tool === "agy");
-assert.deepEqual(JSON.parse(read(f.listsJson)), expectedLists);
 assert.doesNotMatch(read(f.defaultWrapper), /--config/);
 assert.doesNotMatch(read(f.overrideWrapper), /--config/);
 assert.notEqual(f.defaultJson, f.overrideJson);

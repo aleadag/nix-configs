@@ -10,23 +10,77 @@ let
   cfg = agentsCfg.agent-steward;
   waybarEnabled = pkgs.stdenv.hostPlatform.isLinux && config.programs.waybar.enable;
   jsonFormat = pkgs.formats.json { };
-  configFile = jsonFormat.generate "agent-steward.json" cfg.settings;
-  waybarPools = lib.imap0 (index: pool: pool // { name = "agent-steward-${toString index}"; }) (
-    lib.unique (
-      map
-        (candidate: {
-          bucket = candidate.quota_bucket;
-          pool = candidate.quota_pool;
-        })
-        (
-          lib.filter (
-            candidate:
-            lib.elem candidate.tool cfg.settings.tools
-            && (candidate.billing or "subscription") == "subscription"
-          ) cfg.settings.candidates
-        )
-    )
-  );
+  enabledBuckets = map (
+    entry:
+    if builtins.isString entry then
+      entry
+    else
+      {
+        codex =
+          {
+            codex = "codex";
+            pi = "pi_codex";
+          }
+          .${entry.auth_source};
+        xai = "pi_xai";
+        antigravity = "antigravity";
+      }
+      .${entry.bucket}
+  ) (cfg.settings.quota_buckets or [ ]);
+  quotaInfo = {
+    codex = {
+      tool = "codex";
+      pool = "primary";
+      label = "Codex (native)";
+    };
+    pi_codex = {
+      tool = "pi";
+      pool = "primary";
+      label = "Codex (Pi)";
+    };
+    pi_xai = {
+      tool = "pi";
+      pool = "primary";
+      label = "xAI";
+    };
+    antigravity = {
+      tool = "agy";
+      pool = "gemini";
+      label = "Gemini";
+    };
+  };
+  # The old pin discovers buckets from candidates. Synthetic models preserve
+  # collection without implying a model selection or enabling reset hints.
+  cliSettings =
+    if stewardPackages ? steward-spawn then
+      removeAttrs cfg.settings [ "quota_buckets" ]
+      // {
+        tools = lib.unique (map (bucket: quotaInfo.${bucket}.tool) enabledBuckets);
+        candidates = map (bucket: {
+          id = bucket;
+          inherit (quotaInfo.${bucket}) tool;
+          provider = "quota-only";
+          model = "quota-only-${bucket}";
+          quota_bucket = bucket;
+          quota_pool = quotaInfo.${bucket}.pool;
+          cost = 1;
+          capabilities = "Quota mapping (legacy schema only)";
+          thinking_levels = [
+            {
+              id = "default";
+              description = "Native default";
+            }
+          ];
+        }) enabledBuckets;
+      }
+    else
+      cfg.settings;
+  configFile = jsonFormat.generate "agent-steward.json" cliSettings;
+  waybarPools = lib.imap0 (index: bucket: {
+    inherit bucket;
+    inherit (quotaInfo.${bucket}) pool label;
+    name = "agent-steward-${toString index}";
+  }) enabledBuckets;
   waybarModules = lib.listToAttrs (
     map (
       pool:
@@ -35,10 +89,11 @@ let
           pkgs.writeShellApplication {
             name = "${pool.name}-waybar";
             text = ''
-              exec ${pkgs.python3}/bin/python3 ${./waybar.py} ${configFile} ${
+              exec ${pkgs.python3}/bin/python3 ${./waybar.py} ${
                 lib.escapeShellArgs [
                   pool.bucket
                   pool.pool
+                  pool.label
                 ]
               }
             '';
@@ -55,9 +110,8 @@ let
   approvalConfigFile = jsonFormat.generate "agent-steward-targets.json" {
     auto_approve = cfg.autoApprove;
   };
-  package = flake.inputs.agent-steward.packages.${pkgs.stdenv.hostPlatform.system}.default;
-  spawn = flake.inputs.agent-steward.packages.${pkgs.stdenv.hostPlatform.system}.steward-spawn;
-  argvPlugin = "${package}/share/agent-steward/herdr-plugins/agent-steward-launcher";
+  stewardPackages = flake.inputs.agent-steward.packages.${pkgs.stdenv.hostPlatform.system};
+  package = stewardPackages.default;
   recoverPlugin = "${package}/share/agent-steward/herdr-plugins/agent-steward-recover";
   stopPlugin =
     pkgs.runCommandLocal "agent-steward-recover-plugin"
@@ -85,14 +139,11 @@ in
     settings = lib.mkOption {
       inherit (jsonFormat) type;
       default = { };
-      description = "Declarative nonsensitive agent-steward inventory and settings";
+      description = "Declarative nonsensitive agent-steward settings";
     };
   };
   config = lib.mkIf cfg.enable {
-    home.packages = [
-      package
-      spawn
-    ];
+    home.packages = [ package ];
     home.shellAliases.stw = "agent-steward";
     xdg.configFile."agent-steward/config.json".source = configFile;
     xdg.configFile."herdr/plugins/config/agent-steward-recover/targets.json".source =
@@ -144,7 +195,6 @@ in
     };
     home-manager.dev.ollama.enable = true;
     home-manager.dev.coding-agents.herdr.plugins = lib.mkIf agentsCfg.herdr.enable [
-      argvPlugin
       stopPlugin
     ];
     home-manager.dev.coding-agents.agent-steward.settings = lib.mapAttrsRecursive (

@@ -23,9 +23,6 @@ assert.match(f.coordinator, /That is not a blocker/);
 assert.doesNotMatch(f.coordinator, /subagent-driven-development/);
 // Delegate wait/close semantics to the Herdr skill rather than restating them.
 assert.match(f.coordinator, /Follow the Herdr skill/);
-assert.match(f.spawn, /router start/);
-assert.match(f.spawn, /'plugin',\s*'pane',\s*'open',\s*'--plugin',\s*'agent-steward-launcher'/);
-assert.doesNotMatch(f.spawn, /--plugin pi-herdr-subagents|send-text|send-keys/);
 assert.match(f.subagents, /name: subagents/);
 assert.match(f.subagents, /agents\/explore\.md/);
 assert.match(f.subagents, /agents\/planner\.md/);
@@ -57,4 +54,4 @@ for (const text of Object.values(f.roles)) {
 }
 assert.doesNotMatch(f.piModule, /skills\.agent-(?:steward|to-agent)\s*=/);
 
-console.log("agent-steward policy: coordinator skill, spawn boundary, review and worktree controls passed");
+console.log("agent-steward policy: coordinator skill, review and worktree controls passed");

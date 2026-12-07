@@ -7,11 +7,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795147373,
-        "narHash": "sha256-0F/sp9lHXzHU/yuInFK7tKMsI4RsqFJq15STu8islcg=",
+        "lastModified": 1796636231,
+        "narHash": "sha256-TnbjjfcWQdccJ2tV7cIBYldfzrkJ+NBzt/RHn2vqvO0=",
         "owner": "aleadag",
         "repo": "agent-steward",
-        "rev": "d0882ff8e21229402dc84dc35611f9eebb1d8d50",
+        "rev": "46b969397bd11c6743f095e03aa5d112e2c5de3e",
         "type": "github"
       },
       "original": {

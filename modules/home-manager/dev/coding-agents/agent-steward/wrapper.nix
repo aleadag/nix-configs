@@ -8,9 +8,9 @@ pkgs.writeShellApplication {
   text = ''
     set +x
     unset TYPESAFE_API_KEY
-    # History and help use neither the routing config nor the credential.
+    # Stop history and help need no credential.
     case "''${1:-} ''${2:-}" in
-      'router list'|'router show'|'router --help'|'router -h'|'--help '*|'-h '*)
+      'stop list'|'stop show'|'--help '*|'-h '*)
         exec ${pkgs.lib.escapeShellArg "${package}/bin/agent-steward"} "$@"
         ;;
     esac
