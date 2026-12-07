@@ -119,7 +119,7 @@ in
             };
             feedback.enabled = false;
             file_opener = "none";
-            model = "gpt-6.1-sol";
+            model = "gpt-6.2-sol";
             model_reasoning_effort = "high";
             model_reasoning_summary = "auto";
             personality = "none";
