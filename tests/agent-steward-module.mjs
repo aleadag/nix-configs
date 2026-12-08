@@ -54,17 +54,7 @@ assert.deepEqual(original.quota_buckets, [
 ]);
 assert.equal(Object.hasOwn(original, "tools"), false);
 assert.equal(Object.hasOwn(original, "candidates"), false);
-if (f.legacySchema) {
-  const { tools, candidates, ...settings } = packagedConfig;
-  const { quota_buckets: _buckets, ...expected } = original;
-  assert.deepEqual(settings, expected);
-  assert.deepEqual(tools, ["codex", "agy"]);
-  assert.deepEqual(candidates.map(candidate => candidate.quota_bucket), ["codex", "antigravity"]);
-  assert.deepEqual(candidates.map(candidate => candidate.quota_pool), ["primary", "gemini"]);
-  assert.deepEqual(candidates.map(candidate => candidate.model), ["quota-only-codex", "quota-only-antigravity"]);
-} else {
-  assert.deepEqual(packagedConfig, original);
-}
+assert.deepEqual(packagedConfig, original);
 const changed = JSON.parse(read(f.overrideJson));
 const expected = structuredClone(original);
 expected.thresholds.risky = 0.7;

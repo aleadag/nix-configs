@@ -274,7 +274,6 @@ pkgs.runCommand "agent-steward-module-check"
         realPackagedRecover = "${stewardPackages.default}/share/agent-steward/herdr-plugins/agent-steward-recover";
         packagedContracts = "${stewardPackages.default}/lib/agent-steward/dist/src/contracts.js";
         packagedConfig = toString withPackagedHerdr.xdg.configFile."agent-steward/config.json".source;
-        legacySchema = stewardPackages ? steward-spawn;
         approvalEnabledJson = toString (approvalJson approvalEnabled);
         approvalDisabledJson = toString (approvalJson approvalDisabled);
         approvalMissingJson = toString (approvalJson approvalMissing);
