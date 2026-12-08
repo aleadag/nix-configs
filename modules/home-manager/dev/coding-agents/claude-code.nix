@@ -77,7 +77,7 @@ in
           autoAllowBashIfSandboxed = false;
           network = {
             allowedDomains = commonNetworkDomains ++ [ strataHost ];
-            strictAllowlist = true;
+            strictAllowlist = false;
           };
         };
       };
