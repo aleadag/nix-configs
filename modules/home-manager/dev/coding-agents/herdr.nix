@@ -8,22 +8,6 @@
 let
   cfg = config.home-manager.dev.coding-agents.herdr;
   herdrPackage = config.programs.herdr.package;
-
-  # Every plugin name this config has ever linked via cfg.plugins; unlink them
-  # all before relinking so stale links disappear after upgrades. Extend when
-  # new herdr plugins are shipped.
-  purgedPluginNames = [
-    "herdr-navigator"
-    "herdr.collie"
-    "herdr-beads"
-    "pi-herdr-subagents"
-    "steward-argv"
-    "agent-steward-router"
-    "agent-steward-launcher"
-    "agent-steward"
-    "agent-steward-approval"
-    "agent-steward-stop"
-  ];
 in
 {
   options.home-manager.dev.coding-agents.herdr = {
@@ -44,21 +28,25 @@ in
     };
 
     home.activation.unlinkHerdrPlugins = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-      ${lib.concatMapStringsSep "\n" (name: ''
-        $DRY_RUN_CMD ${lib.getExe herdrPackage} plugin unlink ${name} || true
-      '') purgedPluginNames}
+      # Home Manager owns every Herdr plugin link: unlink all locally linked
+      # plugins, then linkHerdrPlugins relinks exactly the plugins this config
+      # declares. Removes renamed or retired plugins without a manually
+      # maintained purge list. GitHub-installed plugins are left alone.
+      ${lib.getExe herdrPackage} plugin list --json | ${pkgs.jq}/bin/jq -r '.result.plugins[] | select(.source.kind == "local") | .plugin_id' | while IFS= read -r _plugin_id; do
+        $DRY_RUN_CMD ${lib.getExe herdrPackage} plugin unlink "$_plugin_id" || true
+      done
     '';
 
     home.activation.linkHerdrPlugins = lib.mkIf (cfg.plugins != [ ]) (
-      lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+      lib.hm.dag.entryAfter [ "unlinkHerdrPlugins" ] ''
         ${lib.concatMapStringsSep "\n" (plugin: ''
           _plugin_path="${plugin}"
           if [ -f "$_plugin_path/herdr-plugin.toml" ]; then
-            $DRY_RUN_CMD ${lib.getExe config.programs.herdr.package} plugin link "$_plugin_path" --enabled || true
+            $DRY_RUN_CMD ${lib.getExe herdrPackage} plugin link "$_plugin_path" --enabled || true
           elif [ -d "$_plugin_path/libexec/herdr/plugins" ]; then
             for manifest in "$_plugin_path"/libexec/herdr/plugins/*/herdr-plugin.toml; do
               if [ -f "$manifest" ]; then
-                $DRY_RUN_CMD ${lib.getExe config.programs.herdr.package} plugin link "$(dirname "$manifest")" --enabled || true
+                $DRY_RUN_CMD ${lib.getExe herdrPackage} plugin link "$(dirname "$manifest")" --enabled || true
               fi
             done
           fi
