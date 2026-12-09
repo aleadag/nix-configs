@@ -114,7 +114,7 @@ in
             {
               id = agentsCfg.strataModel;
               name = "Strata Coder IQ1_M (RTX 5090)";
-              contextWindow = 262144;
+              contextWindow = agentsCfg.strataContextTokens;
               maxTokens = 32768;
               input = [
                 "text"

@@ -74,6 +74,12 @@ in
       description = "Model id served by the Strata model server";
     };
 
+    strataContextTokens = lib.mkOption {
+      type = lib.types.int;
+      default = 262144;
+      description = "Context window served by the Strata model server (its --max-context)";
+    };
+
   };
 
   config = lib.mkMerge [
