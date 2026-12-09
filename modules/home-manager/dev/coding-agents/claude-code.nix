@@ -71,7 +71,7 @@ in
           additionalDirectories = finalExternalDirectories;
         };
         sandbox = {
-          enabled = true;
+          enabled = false;
           failIfUnavailable = true;
           allowUnsandboxedCommands = false;
           autoAllowBashIfSandboxed = false;
