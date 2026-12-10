@@ -11,7 +11,10 @@ let
     ps: with ps; [
       anyio
       httpx
-      mcp
+      # Upstream pins `mcp<2` (v2 is a breaking rewrite, stable 2026-07-28);
+      # default `mcp` is 2.x, but nixpkgs maintains `mcp_1` (v1.29.0) for
+      # old-major consumers — use it instead of a local build.
+      mcp_1
       packaging
       pydantic
       pydantic-settings
