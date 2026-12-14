@@ -97,10 +97,6 @@ in
       settings =
         lib.recursiveUpdate
           {
-            agents = {
-              default_subagent_model = "gpt-6-luna";
-              default_subagent_reasoning_effort = "xhigh";
-            };
             analytics.enabled = false;
             approval_policy = "on-request";
             approvals_reviewer = "auto_review";
@@ -119,8 +115,8 @@ in
             };
             feedback.enabled = false;
             file_opener = "none";
-            model = "gpt-6.2-sol";
-            model_reasoning_effort = "high";
+            model = "gpt-6.3-astra";
+            model_reasoning_effort = "medium";
             model_reasoning_summary = "auto";
             personality = "none";
             plugins = {
