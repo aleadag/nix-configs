@@ -258,6 +258,12 @@ proxy-groups:
   - name: "💰 PayPal"
     <<: *standard_proxy_group
 
+  - name: "🌂 Non-CN CDN"
+    type: select
+    proxies:
+      - 直连
+      - "🚀 默认代理"
+
   - name: "📦 大文件下载"
     type: url-test
     <<: *auto_test
@@ -361,6 +367,8 @@ proxy-groups:
 # 此规则部分没有做防泄露处理，因为弊严重大于利！
 rules:
   - DOMAIN-SUFFIX,qichiyu.com,🚀 默认代理
+  # Non-CN CDNs incl. Cloudflare/R2 storage, MUST before gfw_domain/geolocation-!cn
+  - RULE-SET,non_cn_cdn_domain,🌂 Non-CN CDN
   # Keep local Mihomo's proxy tunnels direct when an upstream router also runs Mihomo.
   - RULE-SET,pc_proxy_nodes,🔗 直连
   - RULE-SET,private_ip,🔗 直连,no-resolve
@@ -396,6 +404,10 @@ rule-providers:
   private_domain:
     <<: *domain_rule_provider
     url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/private.mrs
+
+  non_cn_cdn_domain:
+    <<: *domain_rule_provider
+    url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/category-cdn-!cn.mrs
 
   pc_proxy_nodes:
     type: inline
