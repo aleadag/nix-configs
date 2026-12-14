@@ -117,6 +117,15 @@ in
       # theme can be delivered as a plain XDG file instead of a package rebuild.
       targets.gtksourceview.enable = false;
     }
+    // lib.optionalAttrs (options ? stylix.targets.river) {
+      # Stylix's river target is auto-enabled unconditionally: upstream declares
+      # `mkEnableTarget "River" true`, so there is no check for river actually
+      # being installed, and the target writes wayland.windowManager.river.settings.
+      # nixpkgs renamed that whole namespace to wayland.windowManager.river-classic,
+      # so every evaluation of a stylix host prints a renamed-option trace warning;
+      # Home Manager keeps such old paths only until it promotes them to errors.
+      targets.river.enable = false;
+    }
     // lib.optionalAttrs (options ? stylix.homeManagerIntegration) {
       # NixOS-specific: disable home-manager integration
       homeManagerIntegration.autoImport = false;
