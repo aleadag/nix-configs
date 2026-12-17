@@ -201,7 +201,7 @@ in
                 vim.opt.clipboard:append { "unnamedplus" }
 
                 -- show vertical column
-                vim.opt.colorcolumn:append { 81, 121 }
+                vim.opt.colorcolumn = "81,121"
 
                 -- avoid swapfile warning
                 vim.opt.shortmess:append { A = true }
