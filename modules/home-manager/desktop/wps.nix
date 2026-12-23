@@ -10,9 +10,7 @@ let
 in
 {
   options.home-manager.desktop.wps = {
-    enable = lib.mkEnableOption "WPS Office config" // {
-      default = config.home-manager.desktop.enable;
-    };
+    enable = lib.mkEnableOption "WPS Office config";
   };
 
   config = lib.mkIf cfg.enable {
