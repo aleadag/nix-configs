@@ -25,14 +25,19 @@ let
   );
   ankiMcpServer = pkgs.anki-utils.buildAnkiAddon (finalAttrs: {
     pname = "anki-mcp-server";
-    version = "0.25.0";
+    version = "0.42.0";
     src = pkgs.fetchFromGitHub {
       owner = "ankimcp";
       repo = "anki-mcp-server-addon";
       rev = "v${finalAttrs.version}";
-      hash = "sha256-d+XVzeXWFF7xe2TAUY06kbvsZ40OA+jG5upjzb74ksQ=";
+      hash = "sha256-VTUq/ttcv3ngna+3aKmoxVHZgSIAuXKMjpOKcY9vDMA=";
     };
     sourceRoot = "${finalAttrs.src.name}/anki_mcp_server";
+    # Since 0.41.x upstream stopped shipping vendor/ in-tree (package.sh
+    # vendors wheels at release time) and its dependency_loader downloads
+    # native deps (pydantic_core, rpds) at runtime unless importable. The
+    # nixpkgs env symlinks below make every required import resolvable from
+    # vendor/shared, so the loader short-circuits with no network access.
     postFixup = ''
       addonDir="$out/share/anki/addons/anki-mcp-server"
 
