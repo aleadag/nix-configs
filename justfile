@@ -97,6 +97,19 @@ check:
     nix flake check --no-build
     statix check
 
+# Check the flake at an exact committed revision.
+# Linked-worktree workaround: the flake's "formatting" check runs git ls-files,
+# which fails in the sandbox when the .git pointer targets .git/worktrees/...
+# An immutable git+file:// URL carries the committed tree without the pointer.
+# Usage: just check-rev [rev]   (defaults to HEAD)
+check-rev rev="HEAD":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    rev="$(git rev-parse "{{rev}}")"
+    repo="$(git rev-parse --show-toplevel)"
+    echo "Checking flake at committed revision $rev of $repo" >&2
+    nix flake check "git+file://$repo?rev=$rev" --no-write-lock-file --keep-going
+
 # Helper recipe to verify hook integration
 check-integration:
     @echo "✓ justfile detected by Claude Code hooks" >&2

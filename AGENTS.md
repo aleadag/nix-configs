@@ -19,6 +19,7 @@ Use the flake or `justfile` helpers:
 - `nix flake check`: validate flake outputs.
 - `just lint [files...]`: format + lint (targeted or full).
 - `just test [files...]`: flake check and optional sample build.
+- `just check-rev [rev]`: check the flake at a committed revision (git+file:// snapshot; use this in linked git worktrees where `nix flake check path:.` breaks the formatting check's git ls-files in the sandbox).
 - `nix build '.#nixosConfigurations.<host>.config.system.build.toplevel'`
 - `nix run '.#homeActivations/<host>' --accept-flake-config`
 
