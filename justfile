@@ -3,6 +3,9 @@
 
 # Lint target - runs Nix formatters and linters
 # Receives file paths as arguments for targeted operations
+# NOTE: shebang recipes in just do not receive positional arguments in $@,
+# so the variadic *files is interpolated into an array here. Paths containing
+# whitespace are not preserved by this interpolation.
 lint *files:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -10,11 +13,13 @@ lint *files:
     # All output to stderr as required by hooks
     exec 2>&1
 
-    if [[ $# -gt 0 ]]; then
-        echo "Linting specific Nix files: $*" >&2
+    files=( {{files}} )
+
+    if [[ ${#files[@]} -gt 0 ]]; then
+        echo "Linting specific Nix files: ${files[*]}" >&2
 
         # Format specific files with nixfmt
-        for file in "$@"; do
+        for file in "${files[@]}"; do
             if [[ "$file" == *.nix ]]; then
                 echo "Formatting $file" >&2
                 nixfmt "$file"
