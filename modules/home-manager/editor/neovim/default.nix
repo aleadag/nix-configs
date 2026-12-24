@@ -24,37 +24,6 @@ let
     paths = treesitterGrammars ++ treesitterQueries ++ [ treesitterInheritedQueries ];
     ignoreCollisions = true;
   };
-  terminalType = lib.types.submodule (
-    { name, ... }:
-    {
-      options = {
-        enable = lib.mkOption {
-          type = lib.types.bool;
-          default = true;
-          description = "Whether to enable this ToggleTerm terminal.";
-        };
-        command = lib.mkOption {
-          type = lib.types.str;
-          description = "Command to run in the terminal.";
-        };
-        displayName = lib.mkOption {
-          type = lib.types.str;
-          default = name;
-          description = "Display name for the terminal.";
-        };
-        key = lib.mkOption {
-          type = lib.types.nullOr lib.types.str;
-          default = null;
-          description = "Normal mode keymap used to toggle the terminal.";
-        };
-        description = lib.mkOption {
-          type = lib.types.str;
-          default = name;
-          description = "Keymap description.";
-        };
-      };
-    }
-  );
 in
 {
   options.home-manager.editor.neovim = {
@@ -67,14 +36,6 @@ in
     treeSitter.enable = lib.mkEnableOption "TreeSitter" // {
       default = config.home-manager.dev.enable;
     };
-    toggleterm.terminals = lib.mkOption {
-      type = lib.types.attrsOf terminalType;
-      default = { };
-      description = "Named ToggleTerm terminals.";
-    };
-    toggleterm.enable = lib.mkEnableOption "ToggleTerm plugin" // {
-      default = lib.any (terminal: terminal.enable) (lib.attrValues cfg.toggleterm.terminals);
-    };
     standalonePackage = lib.mkOption {
       description = "Standalone customized package.";
       type = lib.types.package;
@@ -85,28 +46,6 @@ in
   config = lib.mkIf cfg.enable (
     let
       inherit (config.programs) neovim;
-      enabledToggletermTerminals = lib.filterAttrs (
-        _: terminal: terminal.enable
-      ) cfg.toggleterm.terminals;
-      renderTerminal = _name: terminal: ''
-        do
-          local terminal = Terminal:new {
-            cmd = ${toLua terminal.command},
-            display_name = ${toLua terminal.displayName},
-            direction = "float",
-            hidden = true,
-            on_open = function()
-              vim.cmd("startinsert!")
-            end,
-          }
-
-          ${lib.optionalString (terminal.key != null) ''
-            vim.keymap.set("n", ${toLua terminal.key}, function()
-              terminal:toggle()
-            end, { desc = ${toLua terminal.description} })
-          ''}
-        end
-      '';
       standalonePackage =
         (neovim.finalPackage.override {
           extraName = "-standalone";
@@ -133,15 +72,6 @@ in
       {
         home-manager.editor.neovim = {
           inherit standalonePackage;
-          toggleterm.terminals = {
-            codex = {
-              enable = lib.mkDefault config.home-manager.dev.coding-agents.codex.enable;
-              command = lib.mkDefault "codex";
-              displayName = lib.mkDefault "Codex";
-              key = lib.mkDefault "<leader>fc";
-              description = lib.mkDefault "Codex";
-            };
-          };
         };
 
         home.checks = [ checkPackage ];
@@ -740,37 +670,6 @@ in
               vim-nix
             ];
           }
-          (lib.mkIf cfg.toggleterm.enable {
-            plugins = with pkgs.vimPlugins; [
-              {
-                plugin = toggleterm-nvim;
-                type = "lua";
-                config = # lua
-                  ''
-                    require("toggleterm").setup {
-                      direction = "float",
-                      float_opts = {
-                        border = "curved",
-                        width = function()
-                          return math.floor(vim.o.columns * 0.9)
-                        end,
-                        height = function()
-                          return math.floor(vim.o.lines * 0.9)
-                        end,
-                      },
-                    }
-
-                    local Terminal = require("toggleterm.terminal").Terminal
-                    ${lib.concatStringsSep "\n" (lib.mapAttrsToList renderTerminal enabledToggletermTerminals)}
-
-                    vim.keymap.set("n", "<leader>ft", "<cmd>ToggleTerm<cr>", { desc = "Terminal toggle" })
-                    vim.keymap.set("n", "<leader>fn", "<cmd>TermNew<cr>", { desc = "New terminal" })
-                    vim.keymap.set("n", "<leader>fs", "<cmd>TermSelect<cr>", { desc = "Select terminal" })
-                    vim.keymap.set("n", "<leader>fT", "<cmd>ToggleTermToggleAll<cr>", { desc = "Toggle all terminals" })
-                  '';
-              }
-            ];
-          })
           (lib.mkIf config.home-manager.desktop.kitty.scrollback-nvim.enable {
             plugins = with pkgs.vimPlugins; [
               {
