@@ -207,10 +207,6 @@
                 flake = self;
                 inherit pkgs;
               };
-              herdr-beads = import ./tests/herdr-beads.nix {
-                flake = self;
-                inherit pkgs;
-              };
             }
             // nixpkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
               niri = import ./tests/niri.nix {

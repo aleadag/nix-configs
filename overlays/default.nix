@@ -38,8 +38,6 @@ nurOverlay
 
     vitaly = prev.callPackage ../packages/vitaly { };
 
-    herdr-beads = prev.callPackage ../packages/herdr-beads { };
-
     wpsoffice-cn-fcitx = final.callPackage ../packages/wpsoffice-cn-fcitx { };
 
     run-bg-alias = name: command: prev.callPackage ../packages/run-bg-alias { inherit name command; };
