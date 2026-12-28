@@ -59,6 +59,12 @@ in
   config = lib.mkIf cfg.enable {
     programs.anki = {
       enable = true;
+      # nixpkgs-unstable's orjson is an alias shim that depends on meteorjson,
+      # but anki's pythonDeps (which feed its offline uv wheel dir) omit
+      # meteorjson, so anki cannot resolve its build requirements there. Upstream
+      # nixpkgs master fixes this and nixos-unstable will carry it; until then,
+      # the nixos-26.11 channel has the same anki 26.11 with the real orjson.
+      package = pkgs.stable.anki;
       addons = [
         ankiMcpServer
       ];
