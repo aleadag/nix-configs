@@ -26,6 +26,10 @@ nurOverlay
 
     llm-agents = inputs.llm-agents.packages.${system};
 
+    # Shadows NUR's breathe-cli: its recipe installs a bare breathe.py, so the
+    # pythonMetadataCheckPhase added by current nixpkgs cannot find metadata.
+    breathe-cli = prev.callPackage ../packages/breathe-cli { };
+
     nix-cleanup = prev.callPackage ../packages/nix-cleanup { };
 
     nixos-cleanup = final.nix-cleanup.override { isNixOS = true; };
